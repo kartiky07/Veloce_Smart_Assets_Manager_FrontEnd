@@ -309,6 +309,18 @@ export default function AdminDashboard() {
         </button>
 
         <button
+          onClick={() => { setActiveTab('bookings'); setActionError(''); setActionSuccess(''); }}
+          className={`flex items-center space-x-2 px-5 py-3 border-b-2 font-semibold text-sm transition-all ${
+            activeTab === 'bookings'
+              ? 'border-purple-500 text-purple-400'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Calendar className="w-4 h-4" />
+          <span>Active Bookings ({bookings.filter(b => b.status === 'APPROVED' || b.status === 'ISSUED').length})</span>
+        </button>
+
+        <button
           onClick={() => { setActiveTab('qr-scan'); setActionError(''); setActionSuccess(''); }}
           className={`flex items-center space-x-2 px-5 py-3 border-b-2 font-semibold text-sm transition-all ${
             activeTab === 'qr-scan'
@@ -348,25 +360,37 @@ export default function AdminDashboard() {
               {/* Metrics Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 
-                <div className="glass-card rounded-2xl p-6 border border-slate-800">
+                <div
+                  onClick={() => { setActiveTab('bookings'); setActionError(''); setActionSuccess(''); }}
+                  className="glass-card rounded-2xl p-6 border border-slate-800 cursor-pointer hover:border-purple-500/50 hover:bg-slate-900/10 transition-all text-left"
+                >
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">Active Reservations</span>
                   <span className="text-4xl font-extrabold text-slate-100 block mt-2">{metrics.activeBookings}</span>
                   <span className="text-[10px] text-purple-400 mt-1 block font-semibold">Approved or Issued currently</span>
                 </div>
 
-                <div className="glass-card rounded-2xl p-6 border border-slate-800">
+                <div
+                  onClick={() => { setActiveTab('inventory'); setActionError(''); setActionSuccess(''); }}
+                  className="glass-card rounded-2xl p-6 border border-slate-800 cursor-pointer hover:border-purple-500/50 hover:bg-slate-900/10 transition-all text-left"
+                >
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">Immediate Warehouse Stock</span>
                   <span className="text-4xl font-extrabold text-slate-100 block mt-2">{metrics.availableInventory}</span>
                   <span className="text-[10px] text-purple-400 mt-1 block font-semibold">Out of {metrics.totalCapacity} total units</span>
                 </div>
 
-                <div className="glass-card rounded-2xl p-6 border border-slate-800">
+                <div
+                  onClick={() => { setActiveTab('bookings'); setActionError(''); setActionSuccess(''); }}
+                  className="glass-card rounded-2xl p-6 border border-slate-800 cursor-pointer hover:border-pink-500/50 hover:bg-slate-900/10 transition-all text-left"
+                >
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">Overdue Returns</span>
                   <span className="text-4xl font-extrabold text-pink-500 block mt-2">{metrics.overdueReturns || 0}</span>
                   <span className="text-[10px] text-pink-400/80 mt-1 block font-semibold">Issued items past end date</span>
                 </div>
 
-                <div className="glass-card rounded-2xl p-6 border border-slate-800">
+                <div
+                  onClick={() => { setActiveTab('requests'); setActionError(''); setActionSuccess(''); }}
+                  className="glass-card rounded-2xl p-6 border border-slate-800 cursor-pointer hover:border-yellow-500/50 hover:bg-slate-900/10 transition-all text-left"
+                >
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">Action Required</span>
                   <span className="text-4xl font-extrabold text-yellow-500 block mt-2">
                     {bookings.filter(b => b.status === 'PENDING').length}
@@ -814,6 +838,147 @@ export default function AdminDashboard() {
                     );
                   })
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB: ACTIVE BOOKINGS */}
+          {activeTab === 'bookings' && (
+            <div className="glass border border-slate-800 rounded-2xl overflow-hidden shadow-2xl text-left">
+              <div className="p-6 border-b border-slate-800/80 bg-slate-900/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-200">Active Bookings Monitor</h3>
+                  <p className="text-xs text-slate-500">Track approved reservations, checked-out assets, return deadlines, and overdue checkouts.</p>
+                </div>
+                <div className="flex gap-2">
+                  <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider bg-purple-950/20 border border-purple-900/30 px-3 py-1.5 rounded-xl">
+                    Active: {bookings.filter(b => b.status === 'APPROVED' || b.status === 'ISSUED').length}
+                  </span>
+                  <span className="text-[10px] font-bold text-pink-400 uppercase tracking-wider bg-pink-950/20 border border-pink-900/30 px-3 py-1.5 rounded-xl">
+                    Overdue: {bookings.filter(b => b.status === 'ISSUED' && new Date(b.endDate) < new Date()).length}
+                  </span>
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800/80 bg-slate-900/40 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                      <th className="py-4 px-6">User (Reserved By)</th>
+                      <th className="py-4 px-6">Asset Details</th>
+                      <th className="py-4 px-6">Qty</th>
+                      <th className="py-4 px-6">Status</th>
+                      <th className="py-4 px-6">Return Deadline</th>
+                      <th className="py-4 px-6 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/40 text-sm text-slate-300">
+                    {bookings.filter(b => b.status === 'APPROVED' || b.status === 'ISSUED').length === 0 ? (
+                      <tr>
+                        <td colSpan="6" className="text-center py-10 text-slate-500 text-sm">
+                          No active bookings at the moment.
+                        </td>
+                      </tr>
+                    ) : (
+                      bookings
+                        .filter(b => b.status === 'APPROVED' || b.status === 'ISSUED')
+                        .map(booking => {
+                          const userDetails = booking.user_id || { name: 'Deleted User', email: 'N/A' };
+                          const assetDetails = booking.asset_id || { name: 'Deleted Asset', category: 'N/A', imageUrl: '' };
+                          const isOverdue = booking.status === 'ISSUED' && new Date(booking.endDate) < new Date();
+                          const returnDateStr = new Date(booking.endDate).toLocaleString('en-US', { 
+                            month: 'short', 
+                            day: 'numeric', 
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          });
+
+                          return (
+                            <tr key={booking._id} className={`hover:bg-slate-900/10 ${isOverdue ? 'bg-pink-950/5' : ''}`}>
+                              {/* User */}
+                              <td className="py-4 px-6">
+                                <div>
+                                  <p className="font-semibold text-slate-200">{userDetails.name}</p>
+                                  <span className="text-xs text-slate-500">{userDetails.email}</span>
+                                </div>
+                              </td>
+
+                              {/* Asset */}
+                              <td className="py-4 px-6 flex items-center space-x-3">
+                                <img
+                                  src={assetDetails.imageUrl || 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?q=80&w=100&auto=format&fit=crop'}
+                                  alt={assetDetails.name}
+                                  className="w-8 h-8 object-cover rounded-lg border border-slate-800 bg-slate-900 flex-shrink-0"
+                                />
+                                <div>
+                                  <p className="font-semibold text-slate-200">{assetDetails.name}</p>
+                                  <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider">
+                                    {assetDetails.category}
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* Quantity */}
+                              <td className="py-4 px-6">
+                                <span className="font-semibold text-slate-200 bg-slate-900 px-2.5 py-1 rounded border border-slate-800">
+                                  {booking.quantity}
+                                </span>
+                              </td>
+
+                              {/* Status */}
+                              <td className="py-4 px-6">
+                                <span className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
+                                  booking.status === 'APPROVED' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' :
+                                  booking.status === 'ISSUED' ? (isOverdue ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-purple-500/10 text-purple-400 border-purple-500/20') :
+                                  'bg-slate-500/10 text-slate-400 border-slate-500/20'
+                                }`}>
+                                  {booking.status}
+                                </span>
+                              </td>
+
+                              {/* Return Deadline */}
+                              <td className="py-4 px-6">
+                                <div className="space-y-1">
+                                  <p className={`font-semibold text-xs ${isOverdue ? 'text-pink-500' : 'text-slate-300'}`}>
+                                    {returnDateStr}
+                                  </p>
+                                  {isOverdue ? (
+                                    <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider block animate-pulse">
+                                      ⚠️ Overdue Return
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
+                                      Active Checkout
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+
+                              {/* Action controls */}
+                              <td className="py-4 px-6 text-right">
+                                {booking.status === 'APPROVED' && (
+                                  <button
+                                    onClick={() => handleUpdateBookingStatus(booking._id, 'ISSUED')}
+                                    className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-bold transition-all shadow"
+                                  >
+                                    Handout Item
+                                  </button>
+                                )}
+                                {booking.status === 'ISSUED' && (
+                                  <button
+                                    onClick={() => handleUpdateBookingStatus(booking._id, 'RETURNED')}
+                                    className="px-3 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-lg text-xs font-bold transition-all shadow"
+                                  >
+                                    Mark Returned
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
